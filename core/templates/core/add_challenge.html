@@ -1,0 +1,679 @@
+{% extends 'core/admin_base.html' %}
+
+{% block title %}
+  {% if is_editing %}Edit Clinical Case #{{ challenge.id }} - CLINIX{% else %}Add Clinical Case - CLINIX{% endif %}
+{% endblock %}
+
+{% block breadcrumb %}
+  {% if is_editing %}Edit Case #{{ challenge.id }}{% else %}Add Clinical Case{% endif %}
+{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+
+  <!-- Header Banner -->
+  <div class="bg-gradient-to-r from-primary-50/80 via-white to-primary-50/40 rounded-2xl border border-primary-100 p-6 sm:p-8 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <a href="{% url 'core:manage_challenges' %}" class="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-800 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Case Directory
+          </a>
+          <span class="text-neutral-300">·</span>
+          <span class="text-xs font-medium text-neutral-500">
+            {% if is_editing %}Editing Case ID #{{ challenge.id }}{% else %}New Case Authoring{% endif %}
+          </span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
+          {% if is_editing %}
+            Edit Clinical Case
+          {% else %}
+            Create New Clinical Case
+          {% endif %}
+        </h1>
+        <p class="text-sm text-neutral-600 mt-1">
+          {% if is_editing %}
+            Update the case scenario, scoring, specialty, and manage diagnostic hints.
+          {% else %}
+            Author a new medical CTF scenario and attach diagnostic examinations (hints) for student teams.
+          {% endif %}
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        {% if is_editing %}
+          <a 
+            href="{% url 'core:challenge_details' challenge.id %}" 
+            target="_blank"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-200 shadow-sm transition-all"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            <span>CTF View</span>
+          </a>
+        {% endif %}
+        <a 
+          href="{% url 'core:manage_challenges' %}" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-200 shadow-sm transition-all"
+        >
+          Cancel
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Form Section (2 Columns on Desktop) -->
+    <div class="lg:col-span-2 space-y-6">
+      <form method="POST" enctype="multipart/form-data" id="challenge-form" class="space-y-6">
+        {% csrf_token %}
+
+        <!-- 1. Case Details Card -->
+        <div class="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-5">
+          <div class="border-b border-neutral-100 pb-4">
+            <h2 class="text-lg font-bold text-neutral-900 flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Clinical Case Information
+            </h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Basic details and metadata for this clinical challenge</p>
+          </div>
+
+          <!-- Case Title -->
+          <div>
+            <label for="title" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+              Case Title / Chief Complaint <span class="text-red-500">*</span>
+            </label>
+            <input 
+              type="text" 
+              name="title" 
+              id="title" 
+              required
+              value="{{ challenge.title|default:'' }}"
+              placeholder="e.g. Une douleur thoracique aiguë irradiant vers le bras gauche..." 
+              class="w-full px-4 py-2.5 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+            />
+          </div>
+
+          <!-- 4-Grid: Specialty, Difficulty, Points, Phase -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+            <!-- Medical Specialty -->
+            <div>
+              <label for="type" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                Medical Specialty <span class="text-red-500">*</span>
+              </label>
+              <div class="relative">
+                <input 
+                  list="specialties-list" 
+                  name="type" 
+                  id="type" 
+                  required
+                  value="{{ challenge.type|default:'' }}"
+                  placeholder="Select or type specialty..."
+                  class="w-full px-4 py-2.5 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                />
+                <datalist id="specialties-list">
+                  {% for spec in specialties %}
+                    <option value="{{ spec }}"></option>
+                  {% endfor %}
+                </datalist>
+              </div>
+            </div>
+
+            <!-- Difficulty -->
+            <div>
+              <label for="difficulty" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                Difficulty Level <span class="text-red-500">*</span>
+              </label>
+              <select 
+                name="difficulty" 
+                id="difficulty" 
+                required
+                class="w-full px-4 py-2.5 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all cursor-pointer"
+              >
+                {% for diff in difficulties %}
+                  <option value="{{ diff }}" {% if challenge.difficulty == diff or not challenge and diff == 'Medium' %}selected{% endif %}>
+                    {{ diff }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Points Value -->
+            <div>
+              <label for="points" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                Points Awarded <span class="text-red-500">*</span>
+              </label>
+              <div class="relative">
+                <input 
+                  type="number" 
+                  name="points" 
+                  id="points" 
+                  required
+                  min="5" 
+                  step="5"
+                  value="{{ challenge.points|default:'50' }}"
+                  class="w-full px-4 py-2.5 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                />
+                <span class="absolute inset-y-0 right-0 pr-4 flex items-center text-xs font-semibold text-neutral-400 pointer-events-none">
+                  pts
+                </span>
+              </div>
+            </div>
+
+            <!-- CTF Phase -->
+            <div>
+              <label for="phase" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                Competition Phase
+              </label>
+              <select 
+                name="phase" 
+                id="phase" 
+                class="w-full px-4 py-2.5 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all cursor-pointer"
+              >
+                {% for ph in phases %}
+                  <option value="{{ ph.id }}" {% if challenge.phase_id == ph.id %}selected{% endif %}>
+                    {{ ph.title }}{% if ph.is_active %} (Active){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+          </div>
+
+          <!-- Supreme Admin: Assign Author Option -->
+          {% if is_supreme_admin %}
+            <div>
+              <label for="author_id" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                Assigned Author (Supreme Admin Control)
+              </label>
+              <select 
+                name="author_id" 
+                id="author_id" 
+                class="w-full px-4 py-2.5 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all cursor-pointer"
+              >
+                {% for staff in staff_users %}
+                  <option value="{{ staff.id }}" {% if challenge.author_id == staff.id or not challenge and staff == request.user %}selected{% endif %}>
+                    {{ staff.username }} {% if staff == request.user %}(You){% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          <!-- Clinical Presentation / Anamnesis / Examination -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="description" class="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                Clinical Presentation & History <span class="text-red-500">*</span>
+              </label>
+              <span class="text-[11px] text-neutral-400">Supports HTML / Markdown formatting</span>
+            </div>
+            <textarea 
+              name="description" 
+              id="description" 
+              rows="6" 
+              required
+              placeholder="Ex: Patient âgé de 58 ans, sans antécédents notables, admis aux urgences pour céphalées intenses d'apparition brutale... Constantes: TA 160/90 mmHg, FC 88 bpm. Examen neurologique:..."
+              class="w-full px-4 py-3 text-sm bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all leading-relaxed"
+            >{{ challenge.description|default:'' }}</textarea>
+          </div>
+
+          <!-- Visibility Toggle -->
+          <div class="pt-2">
+            <label class="relative flex items-center gap-3 cursor-pointer select-none">
+              <input 
+                type="checkbox" 
+                name="is_visible" 
+                id="is_visible"
+                {% if challenge.is_visible or not is_editing %}checked{% endif %}
+                class="w-4 h-4 text-primary-600 rounded border-neutral-300 focus:ring-primary-500"
+              />
+              <div>
+                <span class="text-sm font-semibold text-neutral-900">Make Case Visible to Participants</span>
+                <p class="text-xs text-neutral-500">Uncheck to keep as a draft hidden from student teams</p>
+              </div>
+            </label>
+          </div>
+
+        </div>
+
+        <!-- 2. Hints & Complementary Examinations Card -->
+        <div class="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm space-y-5">
+          <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-neutral-900 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                Investigative Hints & Examinations
+              </h2>
+              <p class="text-xs text-neutral-500 mt-0.5">
+                Students can unlock these tests (e.g. ECG, IRM, Biologie) by spending points from their total score.
+              </p>
+            </div>
+
+            <!-- Add Hint Button -->
+            <button 
+              type="button" 
+              onclick="addHintBlock()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200/80 active:scale-95 transition-all flex-shrink-0"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Add Hint</span>
+            </button>
+          </div>
+
+          <!-- Hints Dynamic Container -->
+          <div id="hints-container" class="space-y-4">
+            
+            <!-- If editing, render existing hints -->
+            {% if existing_hints %}
+              {% for hint in existing_hints %}
+                <div class="hint-block bg-neutral-50/80 rounded-xl border border-neutral-200 p-4 space-y-4 relative" data-hint-idx="{{ forloop.counter0 }}">
+                  <input type="hidden" name="hint_idx" value="{{ forloop.counter0 }}">
+                  <input type="hidden" name="hint_id_{{ forloop.counter0 }}" value="{{ hint.id }}">
+
+                  <!-- Hint Header -->
+                  <div class="flex items-center justify-between gap-3 border-b border-neutral-200/80 pb-3">
+                    <div class="flex items-center gap-2">
+                      <span class="hint-badge inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">
+                        #{{ forloop.counter }}
+                      </span>
+                      <span class="text-xs font-bold text-neutral-700">Diagnostic Hint</span>
+                    </div>
+
+                    <button 
+                      type="button" 
+                      onclick="removeHintBlock(this)" 
+                      class="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors flex items-center gap-1 font-semibold"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      Delete
+                    </button>
+                  </div>
+
+                  <!-- Hint Title, Cost, Number -->
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                      <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+                        Hint / Test Title
+                      </label>
+                      <input 
+                        type="text" 
+                        name="hint_title_{{ forloop.counter0 }}" 
+                        value="{{ hint.title }}"
+                        placeholder="e.g. ECG 12 Dérivations, IRM Cérébrale..." 
+                        class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+                        Point Cost (Penalty)
+                      </label>
+                      <div class="relative">
+                        <input 
+                          type="number" 
+                          name="hint_value_{{ forloop.counter0 }}" 
+                          value="{{ hint.value }}"
+                          min="0"
+                          step="5"
+                          class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                        />
+                        <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-[10px] text-neutral-400 pointer-events-none">
+                          pts
+                        </span>
+                      </div>
+                    </div>
+
+                    <input type="hidden" name="hint_number_{{ forloop.counter0 }}" value="{{ hint.hint_number }}" class="hint-number-input">
+                  </div>
+
+                  <!-- Hint Text Findings -->
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+                      Clinical Findings / Result Text
+                    </label>
+                    <textarea 
+                      name="hint_text_{{ forloop.counter0 }}" 
+                      rows="3" 
+                      placeholder="e.g. Présence d'un sus-décalage du segment ST en DII, DIII, aVF avec miroir en DI, aVL..."
+                      class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary-500 leading-relaxed"
+                    >{{ hint.hint_text }}</textarea>
+                  </div>
+
+                  <!-- Image Attachment -->
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+                      Medical Image (X-Ray, CT, ECG, etc.)
+                    </label>
+                    {% if hint.image %}
+                      <div class="flex items-center gap-3 mb-2 p-2 bg-white rounded-lg border border-neutral-200">
+                        <img src="{{ hint.image.url }}" alt="{{ hint.title }}" class="w-12 h-12 object-cover rounded-md border border-neutral-200">
+                        <div class="min-w-0 flex-1">
+                          <p class="text-xs font-semibold text-neutral-800 truncate">{{ hint.image.name }}</p>
+                          <a href="{{ hint.image.url }}" target="_blank" class="text-[11px] text-primary-600 hover:underline">View original file</a>
+                        </div>
+                      </div>
+                    {% endif %}
+                    <input 
+                      type="file" 
+                      name="hint_image_{{ forloop.counter0 }}" 
+                      accept="image/*"
+                      class="block w-full text-xs text-neutral-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer"
+                    />
+                  </div>
+
+                </div>
+              {% endfor %}
+            {% endif %}
+
+          </div>
+
+          <!-- Empty hints note -->
+          <div id="no-hints-note" class="{% if existing_hints %}hidden{% endif %} text-center py-6 bg-neutral-50/50 rounded-xl border border-dashed border-neutral-300">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-neutral-400 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <p class="text-xs text-neutral-600 font-medium">No hints added yet.</p>
+            <p class="text-[11px] text-neutral-400 mt-0.5">Click "Add Hint" to attach examinations (ECG, imaging, biology) to this challenge.</p>
+          </div>
+
+        </div>
+
+        <!-- 3. Form Submission Toolbar -->
+        <div class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            {% if is_editing %}
+              <button 
+                type="button" 
+                onclick="document.getElementById('edit-delete-modal').classList.remove('hidden')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Delete This Case</span>
+              </button>
+            {% else %}
+              <p class="text-xs text-neutral-500">
+                All fields marked with <span class="text-red-500 font-bold">*</span> are required.
+              </p>
+            {% endif %}
+          </div>
+
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <a 
+              href="{% url 'core:manage_challenges' %}" 
+              class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors text-center"
+            >
+              Cancel
+            </a>
+            
+            <button 
+              type="submit" 
+              class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-primary-600 hover:bg-primary-700 text-white shadow-md shadow-primary-600/20 active:scale-95 transition-all"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>{% if is_editing %}Save Changes{% else %}Publish Clinical Case{% endif %}</span>
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Right Side: Tips & Recent Cases Card -->
+    <div class="space-y-6">
+
+      <!-- Authoring Guidelines Card -->
+      <div class="bg-gradient-to-br from-primary-50 to-white rounded-2xl border border-primary-200/80 p-5 shadow-sm space-y-3">
+        <div class="flex items-center gap-2.5 text-primary-700">
+          <div class="w-8 h-8 rounded-lg bg-primary-100 flex items-center justify-center font-bold text-primary-700">
+            💡
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-neutral-900">Authoring Best Practices</h3>
+            <p class="text-[11px] text-neutral-500">Medical CTF Guidelines</p>
+          </div>
+        </div>
+
+        <ul class="text-xs text-neutral-600 space-y-2 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-primary-600 font-bold mt-0.5">•</span>
+            <span><strong>Clear presentation:</strong> Provide age, initial vitals, clinical anamnesis, and primary symptoms.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-primary-600 font-bold mt-0.5">•</span>
+            <span><strong>Progressive hints:</strong> Add basic exams (Biology, ECG) as cheap hints, and definitive tests (CT, MRI) at higher point costs.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-primary-600 font-bold mt-0.5">•</span>
+            <span><strong>Scoring:</strong> Set challenge points (e.g. 50-100) higher than the total cost of all hints combined.</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Quick Directory Navigation -->
+      <div class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-neutral-900">Case Directory</h3>
+        <p class="text-xs text-neutral-500 leading-relaxed">
+          Need to switch to another clinical case? Browse your full case catalog.
+        </p>
+        <a 
+          href="{% url 'core:manage_challenges' %}" 
+          class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors"
+        >
+          View All Cases
+        </a>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+{% if is_editing %}
+<!-- Delete Modal in Edit Mode -->
+<div id="edit-delete-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-neutral-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="relative bg-white border border-neutral-200 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+    <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    </div>
+
+    <div class="text-center">
+      <h3 class="text-lg font-bold text-neutral-900">Delete Clinical Case?</h3>
+      <p class="text-xs text-neutral-500 mt-1">
+        Are you sure you want to delete <strong>"{{ challenge.title }}"</strong>?
+      </p>
+      <p class="text-xs text-red-600 font-semibold mt-2">
+        All attached hints and student submissions for this case will be permanently deleted.
+      </p>
+    </div>
+
+    <form method="POST" action="{% url 'core:delete_challenge' challenge.id %}">
+      {% csrf_token %}
+      <div class="flex items-center gap-3 mt-4">
+        <button 
+          type="button" 
+          onclick="document.getElementById('edit-delete-modal').classList.add('hidden')"
+          class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors"
+        >
+          Cancel
+        </button>
+        <button 
+          type="submit" 
+          class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 active:scale-95 transition-all"
+        >
+          Yes, Delete Case
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let hintCounter = {{ existing_hints|length|default:0 }};
+
+  function addHintBlock() {
+    const container = document.getElementById('hints-container');
+    const noHintsNote = document.getElementById('no-hints-note');
+    if (noHintsNote) noHintsNote.classList.add('hidden');
+
+    const currentIdx = hintCounter;
+    hintCounter++;
+
+    const hintNum = container.querySelectorAll('.hint-block').length + 1;
+
+    const block = document.createElement('div');
+    block.className = 'hint-block bg-neutral-50/80 rounded-xl border border-neutral-200 p-4 space-y-4 relative animate-in fade-in duration-200';
+    block.dataset.hintIdx = currentIdx;
+
+    block.innerHTML = `
+      <input type="hidden" name="hint_idx" value="${currentIdx}">
+
+      <!-- Hint Header -->
+      <div class="flex items-center justify-between gap-3 border-b border-neutral-200/80 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="hint-badge inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">
+            #${hintNum}
+          </span>
+          <span class="text-xs font-bold text-neutral-700">Diagnostic Hint</span>
+        </div>
+
+        <button 
+          type="button" 
+          onclick="removeHintBlock(this)" 
+          class="text-xs text-red-600 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors flex items-center gap-1 font-semibold"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          Delete
+        </button>
+      </div>
+
+      <!-- Hint Title, Cost, Number -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+            Hint / Test Title <span class="text-red-500">*</span>
+          </label>
+          <input 
+            type="text" 
+            name="hint_title_${currentIdx}" 
+            required
+            placeholder="e.g. ECG 12 Dérivations, IRM Cérébrale..." 
+            class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+            Point Cost (Penalty)
+          </label>
+          <div class="relative">
+            <input 
+              type="number" 
+              name="hint_value_${currentIdx}" 
+              value="10"
+              min="0"
+              step="5"
+              class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            />
+            <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-[10px] text-neutral-400 pointer-events-none">
+              pts
+            </span>
+          </div>
+        </div>
+
+        <input type="hidden" name="hint_number_${currentIdx}" value="${hintNum}" class="hint-number-input">
+      </div>
+
+      <!-- Hint Text Findings -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+          Clinical Findings / Result Text
+        </label>
+        <textarea 
+          name="hint_text_${currentIdx}" 
+          rows="3" 
+          placeholder="e.g. Présence d'un sus-décalage du segment ST en DII, DIII, aVF avec miroir en DI, aVL..."
+          class="w-full px-3 py-2 text-xs bg-white border border-neutral-200 rounded-lg text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary-500 leading-relaxed"
+        ></textarea>
+      </div>
+
+      <!-- Image Attachment -->
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-600 mb-1">
+          Medical Image (Optional)
+        </label>
+        <input 
+          type="file" 
+          name="hint_image_${currentIdx}" 
+          accept="image/*"
+          class="block w-full text-xs text-neutral-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer"
+        />
+      </div>
+    `;
+
+    container.appendChild(block);
+    reindexHints();
+  }
+
+  function removeHintBlock(button) {
+    const block = button.closest('.hint-block');
+    if (!block) return;
+    block.remove();
+
+    const container = document.getElementById('hints-container');
+    const remaining = container.querySelectorAll('.hint-block');
+    if (remaining.length === 0) {
+      const noHintsNote = document.getElementById('no-hints-note');
+      if (noHintsNote) noHintsNote.classList.remove('hidden');
+    } else {
+      reindexHints();
+    }
+  }
+
+  function reindexHints() {
+    const container = document.getElementById('hints-container');
+    const blocks = container.querySelectorAll('.hint-block');
+    blocks.forEach((b, index) => {
+      const badge = b.querySelector('.hint-badge');
+      if (badge) badge.textContent = `#${index + 1}`;
+      const numInput = b.querySelector('.hint-number-input');
+      if (numInput) numInput.value = index + 1;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    {% if not is_editing and not existing_hints %}
+      addHintBlock();
+    {% endif %}
+  });
+</script>
+{% endblock %}

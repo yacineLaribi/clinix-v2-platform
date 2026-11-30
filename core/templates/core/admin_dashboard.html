@@ -1,509 +1,1248 @@
-{% extends 'base.html' %}
+{% extends 'core/admin_base.html' %}
 
 {% block title %}Admin Dashboard - CLINIX{% endblock %}
 
-{% block content %}
-<div class="container mx-auto py-8 px-4 lg:px-8">
-  <!-- Header Section -->
-  <div class="mb-8">
-    <div class="flex items-center gap-4">
-      <div class="w-12 h-12 rounded-lg bg-primary-100 flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary-600">
-          <path d="M12 3v18"></path>
-          <path d="M5 9h14"></path>
-          <path d="M5 15h14"></path>
-        </svg>
-      </div>
+{% block admin_content %}
+<div class="space-y-6">
+
+  <!-- Welcome & KPI Overview Header -->
+  <div class="bg-gradient-to-r from-primary-50/80 via-white to-primary-50/40 rounded-2xl border border-primary-100 p-6 sm:p-8 shadow-sm relative overflow-hidden">
+    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h1 class="text-4xl font-bold tracking-tight text-neutral-900">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-700 border border-primary-200">
+            CLINIX CTF Platform
+          </span>
+          {% if is_supreme_admin %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+              Supreme Admin Mode
+            </span>
+          {% else %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              Case Author Mode
+            </span>
+          {% endif %}
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
           Admin Dashboard
         </h1>
-        <p class="text-lg text-neutral-600 mt-2">
+        <p class="text-sm text-neutral-600 mt-1 max-w-2xl">
           {% if is_supreme_admin %}
-            Supreme Admin - Viewing all submissions
+            Supreme Admin access: view, review, and grade student submissions across all clinical challenges.
           {% else %}
-            Manage submissions for your clinical cases
+            Evaluate answers for your authored clinical cases, and inspect other cases and responses in read-only mode.
           {% endif %}
         </p>
       </div>
-    </div>
-  </div>
 
-  {% if challenges_data %}
-    <!-- Challenges List -->
-    <div class="space-y-8">
-      {% for challenge in challenges_data %}
-        <div class="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <!-- Challenge Header -->
-          <div class="bg-gradient-to-r from-primary-50 to-primary-100/50 border-b border-neutral-200 p-6">
-            <div class="flex items-start justify-between gap-4">
-              <div>
-                <h2 class="text-2xl font-bold text-neutral-900">{{ challenge.title }}</h2>
-                <div class="flex flex-wrap items-center gap-3 mt-2">
-                  <span class="inline-flex items-center gap-2 text-sm text-neutral-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="9" cy="7" r="4"></circle>
-                      <path d="M22 16c0 1-1 3-6 3s-6-2-6-3"></path>
-                    </svg>
-                    <strong>{{ challenge.submission_count }}</strong> submission(s)
-                  </span>
-                  <!-- Challenge Points -->
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                    {{ challenge.points }} pts
-                  </span>
-                </div>
-              </div>
-              <div class="text-right">
-                <div class="inline-block px-4 py-2 rounded-lg bg-primary-100 text-primary-700 font-semibold">
-                  ID: {{ challenge.id }}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Submissions Cards -->
-          <div class="p-6 space-y-4">
-            {% for submission in challenge.submissions %}
-              <div 
-                class="submission-card cursor-pointer bg-neutral-50 border border-neutral-200 rounded-xl p-5 hover:border-primary-300 hover:bg-primary-50 transition-all group"
-                data-submission-id="{{ submission.id }}"
-                data-team-name="{{ submission.author }}"
-                data-solution="{{ submission.solution }}"
-                data-submission-time="{{ submission.submission_time }}"
-                data-is-correct="{{ submission.is_correct }}"
-                data-is-false="{{ submission.is_false }}"
-                data-hints-count="{{ submission.total_hints_count }}"
-                data-hints-value="{{ submission.total_hints_value }}"
-                data-challenge-title="{{ challenge.title }}"
-                data-challenge-points="{{ challenge.points }}"
-              >
-                <div class="flex items-start justify-between gap-4">
-                  <!-- Left Content -->
-                  <div class="flex-1">
-                    <div class="flex items-center gap-3 mb-2">
-                      <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary-600">
-                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                          <circle cx="9" cy="7" r="4"></circle>
-                          <path d="M22 16c0 1-1 3-6 3s-6-2-6-3"></path>
-                        </svg>
-                      </div>
-                      <div>
-                        <p class="font-bold text-neutral-900 group-hover:text-primary-700 transition-colors">{{ submission.team_name }}</p>
-                        <p class="text-xs text-neutral-600">{{ submission.submission_time|date:"d M Y, H:i" }}</p>
-                      </div>
-                    </div>
-                    
-                    <div class="ml-13 space-y-2">
-                      <div>
-                        <p class="text-xs text-neutral-600 font-medium mb-1">Solution Preview</p>
-                        <p class="text-sm text-neutral-700 line-clamp-2">{{ submission.solution|truncatewords:20 }}</p>
-                      </div>
-                      <div class="flex flex-wrap items-center gap-3">
-                        <span class="inline-flex items-center gap-1 text-xs font-medium text-neutral-700">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 19L6 5m12 14L18 5M6 9h12M6 17h12"></path>
-                          </svg>
-                          <span class="font-semibold">{{ submission.total_hints_count }}</span> hint(s) ({{ submission.total_hints_value }} pts)
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Right Content - Status -->
-                  <div class="flex flex-col items-end gap-3">
-                    <div>
-                      {% if submission.is_correct %}
-                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                          </svg>
-                          Correct
-                        </span>
-                      {% elif submission.is_false %}
-                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="15" y1="9" x2="9" y2="15"></line>
-                            <line x1="9" y1="9" x2="15" y2="15"></line>
-                          </svg>
-                          False
-                        </span>
-                      {% else %}
-                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                          </svg>
-                          Pending
-                        </span>
-                      {% endif %}
-                    </div>
-                    <button 
-                      type="button"
-                      class="open-modal-btn inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold transition-all h-9 bg-primary-600 text-white hover:bg-primary-700 active:scale-95"
-                      data-submission-id="{{ submission.id }}"
-                    >
-                      View Details
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Store hints data in data attributes -->
-              <div style="display: none;" class="submission-hints" data-submission-id="{{ submission.id }}">
-                {% for hint in submission.hints_used %}
-                  <div class="hint-item" data-hint-title="{{ hint.title }}" data-hint-value="{{ hint.value }}" data-hint-number="{{ hint.number }}" data-hint-used-at="{{ hint.used_at }}"></div>
-                {% endfor %}
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-      {% endfor %}
-    </div>
-  {% else %}
-    <!-- Empty State -->
-    <div class="bg-white rounded-2xl border border-neutral-200 p-12 text-center">
-      <div class="w-16 h-16 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-4">
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-neutral-400">
-          <path d="M6 9L6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M6 9h12M6 9l6 6m6-6l-6 6"></path>
-        </svg>
-      </div>
-      <h3 class="text-2xl font-bold text-neutral-900 mb-2">No Submissions Yet</h3>
-      <p class="text-neutral-600">
-        {% if is_supreme_admin %}
-          No submissions have been made to any challenges yet.
-        {% else %}
-          You haven't authored any challenges or there are no submissions for your challenges yet.
-        {% endif %}
-      </p>
-    </div>
-  {% endif %}
-</div>
-
-<!-- Submission Details Modal -->
-<div id="submission-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" style="background-color: rgba(0, 0, 0, 0.5);">
-  <div class="flex min-h-screen items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full transform transition-all">
-      <!-- Modal Header -->
-      <div class="bg-gradient-to-r from-primary-50 to-primary-100/50 border-b border-neutral-200 px-6 py-6 flex items-start justify-between">
-        <div>
-          <h2 class="text-2xl font-bold text-neutral-900">Submission Details</h2>
-          <p id="modal-challenge-title" class="text-sm text-neutral-600 mt-1"></p>
-        </div>
-        <button id="close-modal-btn" class="text-neutral-400 hover:text-neutral-600 transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-2">
+        <a 
+          href="{% url 'core:add_challenge' %}" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
+          Add Case
+        </a>
+        <button 
+          type="button" 
+          onclick="switchDashboardTab('cases')" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 border border-neutral-200 shadow-sm transition-all"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          Submissions
+        </button>
+        <button 
+          type="button" 
+          onclick="switchDashboardTab('leaderboard')" 
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-primary-600 text-white hover:bg-primary-700 shadow-md shadow-primary-600/20 active:scale-95 transition-all"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Leaderboard
         </button>
       </div>
+    </div>
 
-      <!-- Modal Content -->
-      <div class="px-6 py-6 space-y-6 max-h-[65vh] overflow-y-auto">
-        <!-- Team Info -->
-        <div>
-          <div class="flex items-center gap-3 mb-2">
-            <div class="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary-600">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M22 16c0 1-1 3-6 3s-6-2-6-3"></path>
+    <!-- KPI Metric Cards Grid -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mt-6">
+      
+      <!-- Total Cases -->
+      <div class="bg-white rounded-xl p-4 border border-neutral-200 shadow-sm">
+        <div class="flex items-center justify-between text-neutral-500 mb-1">
+          <span class="text-xs font-medium">Total Cases</span>
+          <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-2xl font-bold text-neutral-900">{{ stats.total_cases }}</p>
+        <span class="text-[11px] text-neutral-500">All CTF challenges</span>
+      </div>
+
+      <!-- My Cases -->
+      <div class="bg-white rounded-xl p-4 border border-neutral-200 shadow-sm">
+        <div class="flex items-center justify-between text-neutral-500 mb-1">
+          <span class="text-xs font-medium">My Cases</span>
+          <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-2xl font-bold text-emerald-600">{{ stats.my_cases }}</p>
+        <span class="text-[11px] text-neutral-500">{{ stats.my_submissions }} submission(s)</span>
+      </div>
+
+      <!-- Pending Reviews -->
+      <div class="bg-white rounded-xl p-4 border border-neutral-200 shadow-sm {% if stats.pending_all > 0 %}ring-2 ring-amber-400/50 bg-amber-50/30{% endif %}">
+        <div class="flex items-center justify-between text-neutral-500 mb-1">
+          <span class="text-xs font-medium">Pending Review</span>
+          <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-2xl font-bold text-amber-600" id="stat-pending-count">{{ stats.pending_all }}</p>
+        <span class="text-[11px] text-neutral-500">
+          {% if is_supreme_admin %}
+            Needs grading
+          {% else %}
+            {{ stats.pending_my }} in your cases
+          {% endif %}
+        </span>
+      </div>
+
+      <!-- Validated (Correct / False) -->
+      <div class="bg-white rounded-xl p-4 border border-neutral-200 shadow-sm">
+        <div class="flex items-center justify-between text-neutral-500 mb-1">
+          <span class="text-xs font-medium">Validated</span>
+          <div class="w-7 h-7 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-2xl font-bold text-neutral-900">
+          <span class="text-emerald-600" id="stat-correct-count">{{ stats.correct_all }}</span>
+          <span class="text-neutral-400 text-lg font-normal">/</span>
+          <span class="text-red-600" id="stat-false-count">{{ stats.false_all }}</span>
+        </p>
+        <span class="text-[11px] text-neutral-500">Correct / False</span>
+      </div>
+
+      <!-- Participating Teams -->
+      <div class="bg-white rounded-xl p-4 border border-neutral-200 shadow-sm col-span-2 sm:col-span-1">
+        <div class="flex items-center justify-between text-neutral-500 mb-1">
+          <span class="text-xs font-medium">Active Teams</span>
+          <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-2xl font-bold text-neutral-900">{{ stats.total_teams }}</p>
+        <span class="text-[11px] text-neutral-500">Enrolled student teams</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 1: CASES & SUBMISSIONS (Default Tab) -->
+  <div id="section-cases" class="space-y-6">
+
+    <!-- Filter & Sub-Navigation Toolbar -->
+    <div class="bg-white rounded-2xl border border-neutral-200 p-4 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        
+        <!-- Category View Tabs (My Cases vs Other Cases vs All Cases) -->
+        <div class="flex flex-wrap items-center gap-2">
+          
+          <!-- My Cases Tab Button -->
+          <button 
+            type="button" 
+            onclick="switchCaseFilter('my')" 
+            id="case-filter-btn-my"
+            class="case-scope-pill px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>My Cases (Can Validate)</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+              {{ my_challenges_data|length }}
+            </span>
+          </button>
+
+          <!-- Other Cases Tab Button -->
+          <button 
+            type="button" 
+            onclick="switchCaseFilter('other')" 
+            id="case-filter-btn-other"
+            class="case-scope-pill px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 bg-neutral-100 text-neutral-700 hover:text-neutral-900 hover:bg-neutral-200/80 border border-neutral-200"
+          >
+            <span class="w-2 h-2 rounded-full bg-neutral-400"></span>
+            <span>Other Cases (Read-Only)</span>
+            <span class="px-2 py-0.5 rounded-full bg-neutral-200 text-neutral-700 text-[10px] font-bold">
+              {{ other_challenges_data|length }}
+            </span>
+          </button>
+
+          <!-- All Cases Tab Button -->
+          <button 
+            type="button" 
+            onclick="switchCaseFilter('all')" 
+            id="case-filter-btn-all"
+            class="case-scope-pill px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 bg-neutral-100 text-neutral-700 hover:text-neutral-900 hover:bg-neutral-200/80 border border-neutral-200"
+          >
+            <span>All Cases</span>
+            <span class="px-2 py-0.5 rounded-full bg-neutral-200 text-neutral-700 text-[10px] font-bold">
+              {{ challenges_data|length }}
+            </span>
+          </button>
+
+        </div>
+
+        <!-- Search & Dropdown Filters -->
+        <div class="flex flex-wrap items-center gap-3">
+          
+          <!-- Search Input -->
+          <div class="relative flex-1 sm:w-64">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </div>
-            <div>
-              <p class="text-xs text-neutral-600 font-medium">Team</p>
-              <p id="modal-team-name" class="text-lg font-bold text-neutral-900"></p>
+            <input 
+              type="text" 
+              id="search-input" 
+              placeholder="Search team, case, answer..." 
+              oninput="filterCasesAndSubmissions()" 
+              class="w-full pl-9 pr-3 py-2 text-xs bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-all"
+            />
+          </div>
+
+          <!-- Status Filter Dropdown -->
+          <div class="relative">
+            <select 
+              id="status-filter" 
+              onchange="filterCasesAndSubmissions()" 
+              class="text-xs bg-neutral-50 border border-neutral-200 text-neutral-700 rounded-xl px-3 py-2 focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary-500 cursor-pointer"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">⏳ Pending Review</option>
+              <option value="correct">✓ Correct Only</option>
+              <option value="false">✗ False Only</option>
+            </select>
+          </div>
+
+          <!-- Author Filter Dropdown -->
+          <div class="relative">
+            <select 
+              id="author-filter" 
+              onchange="filterCasesAndSubmissions()" 
+              class="text-xs bg-neutral-50 border border-neutral-200 text-neutral-700 rounded-xl px-3 py-2 focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary-500 cursor-pointer"
+            >
+              <option value="all">All Authors</option>
+              {% for author in authors_list %}
+                <option value="{{ author }}" {% if author == request.user.username %}selected{% endif %}>
+                  {{ author }}{% if author == request.user.username %} (You){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Active Filter Notice Banner -->
+    <div id="filter-notice" class="hidden items-center justify-between bg-primary-50 border border-primary-200 rounded-xl px-4 py-2.5 text-xs text-primary-800">
+      <div class="flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span id="filter-notice-text">Active filters applied</span>
+      </div>
+      <button type="button" onclick="resetFilters()" class="text-xs text-primary-700 hover:text-primary-900 font-bold underline">
+        Reset filters
+      </button>
+    </div>
+
+    <!-- Challenges Container -->
+    <div id="challenges-container" class="space-y-6">
+      {% if challenges_data %}
+        {% for challenge in challenges_data %}
+          <div 
+            class="challenge-block bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+            data-challenge-id="{{ challenge.id }}"
+            data-author="{{ challenge.author_name }}"
+            data-is-my-case="{{ challenge.is_my_case|yesno:'true,false' }}"
+            data-can-validate="{{ challenge.can_validate|yesno:'true,false' }}"
+            data-title="{{ challenge.title|lower }}"
+          >
+            <!-- Challenge Header Bar -->
+            <div class="bg-gradient-to-r from-primary-50/60 to-neutral-50/60 border-b border-neutral-200 p-5">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                
+                <div class="flex-1">
+                  <div class="flex flex-wrap items-center gap-2.5 mb-2">
+                    
+                    <!-- Case ID -->
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-700 border border-neutral-200">
+                      ID #{{ challenge.id }}
+                    </span>
+
+                    <!-- Author Badge -->
+                    {% if challenge.is_my_case %}
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                        </svg>
+                        Authored by You · Can Validate
+                      </span>
+                    {% else %}
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-700 border border-neutral-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        Author: {{ challenge.author_name }}
+                        {% if not challenge.can_validate %}
+                          <span class="text-neutral-500 text-[10px] ml-1 font-semibold">(Read-Only)</span>
+                        {% endif %}
+                      </span>
+                    {% endif %}
+
+                    <!-- Points Badge -->
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                      ★ {{ challenge.points }} pts
+                    </span>
+
+                    <!-- Category / Phase -->
+                    {% if challenge.phase_name %}
+                      <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-primary-100 text-primary-700 border border-primary-200">
+                        {{ challenge.phase_name }}
+                      </span>
+                    {% endif %}
+
+                  </div>
+
+                  <h2 class="text-lg font-bold text-neutral-900 tracking-tight">
+                    {{ challenge.title }}
+                  </h2>
+                </div>
+
+                <!-- Submissions Stats Pills for this Case -->
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-3 py-1 rounded-lg text-xs font-medium bg-white text-neutral-700 border border-neutral-200 shadow-sm">
+                    <strong class="text-neutral-900 challenge-sub-total">{{ challenge.submission_count }}</strong> submission(s)
+                  </span>
+                  
+                  {% if challenge.pending_count > 0 %}
+                    <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                      <strong class="challenge-sub-pending">{{ challenge.pending_count }}</strong> pending
+                    </span>
+                  {% endif %}
+
+                  {% if challenge.correct_count > 0 %}
+                    <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+                      <strong class="challenge-sub-correct">{{ challenge.correct_count }}</strong> correct
+                    </span>
+                  {% endif %}
+
+                  {% if challenge.false_count > 0 %}
+                    <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+                      <strong class="challenge-sub-false">{{ challenge.false_count }}</strong> false
+                    </span>
+                  {% endif %}
+
+                  {% if challenge.can_validate %}
+                    <a 
+                      href="{% url 'core:edit_challenge' challenge.id %}" 
+                      class="px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-300 transition-colors inline-flex items-center gap-1 shadow-sm"
+                      title="Edit clinical case and hints"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                      Edit Case
+                    </a>
+                  {% endif %}
+                </div>
+
+              </div>
             </div>
-          </div>
-        </div>
 
-        <!-- Submission Time -->
+            <!-- Submissions List -->
+            <div class="p-5">
+              {% if challenge.submissions %}
+                <div class="space-y-3">
+                  {% for submission in challenge.submissions %}
+                    <div 
+                      class="submission-card group relative bg-neutral-50/70 hover:bg-neutral-50 rounded-xl border border-neutral-200 hover:border-primary-300 p-4 transition-all"
+                      data-submission-id="{{ submission.id }}"
+                      data-challenge-id="{{ challenge.id }}"
+                      data-challenge-title="{{ challenge.title }}"
+                      data-challenge-points="{{ challenge.points }}"
+                      data-challenge-author="{{ challenge.author_name }}"
+                      data-team-name="{{ submission.team_name }}"
+                      data-team-id="{{ submission.team_id }}"
+                      data-submission-time="{{ submission.submission_time|date:'d M Y, H:i' }}"
+                      data-solution="{{ submission.solution }}"
+                      data-is-correct="{{ submission.is_correct|yesno:'true,false' }}"
+                      data-is-false="{{ submission.is_false|yesno:'true,false' }}"
+                      data-status="{{ submission.status }}"
+                      data-can-validate="{{ submission.can_validate|yesno:'true,false' }}"
+                      data-hints-count="{{ submission.total_hints_count }}"
+                      data-hints-value="{{ submission.total_hints_value }}"
+                    >
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        
+                        <!-- Left Details -->
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center gap-3 mb-2">
+                            <div class="w-9 h-9 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                              {{ submission.team_name|slice:":2"|upper }}
+                            </div>
+                            <div>
+                              <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-neutral-900 group-hover:text-primary-700 transition-colors">
+                                  {{ submission.team_name }}
+                                </span>
+                                {% if submission.team_id %}
+                                  <span class="text-[10px] text-neutral-500 font-mono">({{ submission.team_id }})</span>
+                                {% endif %}
+                              </div>
+                              <p class="text-[11px] text-neutral-500">
+                                Submitted: {{ submission.submission_time|date:"d M Y, H:i" }}
+                              </p>
+                            </div>
+                          </div>
+
+                          <!-- Solution Preview -->
+                          <div class="mt-2 pl-12">
+                            <div class="bg-white rounded-lg p-3 border border-neutral-200 text-xs text-neutral-700 line-clamp-2">
+                              {{ submission.solution|default:"(Empty solution response)" }}
+                            </div>
+
+                            <!-- Hints Info Badge -->
+                            <div class="flex items-center gap-3 mt-2 text-[11px] text-neutral-500">
+                              {% if submission.total_hints_count > 0 %}
+                                <span class="inline-flex items-center gap-1 text-amber-700 font-medium">
+                                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
+                                  Used {{ submission.total_hints_count }} hint(s) (-{{ submission.total_hints_value }} pts)
+                                </span>
+                              {% else %}
+                                <span>No hints purchased</span>
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Right Status & Action -->
+                        <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-200">
+                          
+                          <!-- Status Badge -->
+                          <div class="status-badge-container">
+                            {% if submission.is_correct %}
+                              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                                Correct
+                              </span>
+                            {% elif submission.is_false %}
+                              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
+                                False
+                              </span>
+                            {% else %}
+                              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Pending Review
+                              </span>
+                            {% endif %}
+                          </div>
+
+                          <!-- Action Button -->
+                          {% if submission.can_validate %}
+                            <button 
+                              type="button" 
+                              onclick="openReviewModal('{{ submission.id }}')"
+                              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-primary-600 hover:bg-primary-700 text-white shadow-sm transition-all active:scale-95"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                              </svg>
+                              <span>Review & Validate</span>
+                            </button>
+                          {% else %}
+                            <button 
+                              type="button" 
+                              onclick="openReviewModal('{{ submission.id }}')"
+                              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-300 transition-all active:scale-95"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                              <span>View (Read-Only)</span>
+                            </button>
+                          {% endif %}
+
+                        </div>
+
+                      </div>
+
+                      <!-- Hidden hints store -->
+                      <div class="hidden submission-hints-store" data-submission-id="{{ submission.id }}">
+                        {% for hint in submission.hints_used %}
+                          <div class="hint-store-item" 
+                            data-title="{{ hint.title }}" 
+                            data-value="{{ hint.value }}" 
+                            data-number="{{ hint.number }}"
+                            data-used-at="{{ hint.used_at }}"></div>
+                        {% endfor %}
+                      </div>
+
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="text-center py-6 text-neutral-500 text-xs">
+                  <p>No submissions recorded for this case yet.</p>
+                </div>
+              {% endif %}
+            </div>
+
+          </div>
+        {% endfor %}
+      {% else %}
+        <!-- Empty State -->
+        <div class="bg-white rounded-2xl border border-neutral-200 p-12 text-center">
+          <div class="w-16 h-16 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-4 text-neutral-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-neutral-900 mb-1">No Clinical Cases Found</h3>
+          <p class="text-xs text-neutral-500 max-w-sm mx-auto">
+            There are no challenges registered under this filter category.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- SECTION 2: ADMIN LEADERBOARD TAB (Hidden by default, switched via tab) -->
+  <div id="section-leaderboard" class="hidden space-y-6">
+    
+    <!-- Leaderboard Header Card -->
+    <div class="bg-white rounded-2xl border border-neutral-200 p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p class="text-xs text-neutral-600 font-medium mb-2">Submission Time</p>
-          <p id="modal-submission-time" class="text-sm text-neutral-700"></p>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              Live Team Rankings
+            </span>
+            <span class="text-xs text-neutral-500">{{ stats.total_teams }} Teams Enrolled</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
+            Admin Leaderboard
+          </h2>
+          <p class="text-xs text-neutral-500 mt-1">
+            Real-time standings of participant teams, scores, cases solved, and hint usage.
+          </p>
         </div>
 
-        <!-- Student's Answer/Solution -->
-        <div>
-          <p class="text-xs text-neutral-600 font-medium mb-2">Team's Answer/Solution</p>
-          <div class="bg-neutral-50 rounded-xl p-4 border border-neutral-200">
-            <p id="modal-solution" class="text-sm text-neutral-700 whitespace-pre-wrap break-words"></p>
+        <!-- Leaderboard Search -->
+        <div class="relative w-full sm:w-72">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
           </div>
-        </div>
-
-        <!-- Hints Used -->
-        <div>
-          <p class="text-xs text-neutral-600 font-medium mb-3">Hints Used</p>
-          <div id="modal-hints-container" class="space-y-2">
-            <!-- Hints will be populated here -->
-          </div>
-        </div>
-
-        <!-- Status & Actions -->
-        <div class="bg-neutral-50 rounded-xl p-4 border border-neutral-200">
-          <p class="text-xs text-neutral-600 font-medium mb-4">Mark Submission As</p>
-          <div class="flex gap-3">
-            <button 
-              type="button"
-              id="modal-mark-correct-btn"
-              class="flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-all bg-green-100 text-green-700 hover:bg-green-200 active:scale-95"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              Correct
-            </button>
-
-            <button 
-              type="button"
-              id="modal-mark-false-btn"
-              class="flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-all bg-red-100 text-red-700 hover:bg-red-200 active:scale-95"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="15" y1="9" x2="9" y2="15"></line>
-                <line x1="9" y1="9" x2="15" y2="15"></line>
-              </svg>
-              False
-            </button>
-
-            <button 
-              type="button"
-              id="modal-clear-status-btn"
-              class="flex-1 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-all bg-neutral-200 text-neutral-700 hover:bg-neutral-300 active:scale-95"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="16"></line>
-                <line x1="8" y1="12" x2="16" y2="12"></line>
-              </svg>
-              Clear
-            </button>
-          </div>
+          <input 
+            type="text" 
+            id="leaderboard-search" 
+            placeholder="Search team or team ID..." 
+            oninput="filterLeaderboardTable()" 
+            class="w-full pl-9 pr-3 py-2 text-xs bg-neutral-50 border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary-500"
+          />
         </div>
       </div>
     </div>
+
+    <!-- Leaderboard Full Table (Matching Platform Leaderboard Style) -->
+    <div class="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-neutral-50 border-b border-neutral-200 text-xs font-semibold text-neutral-700">
+              <th class="py-3.5 px-4 text-center w-20">Rank</th>
+              <th class="py-3.5 px-4">Team</th>
+              <th class="py-3.5 px-4 text-right">Score</th>
+              <th class="py-3.5 px-4 text-center">Cases Solved</th>
+              <th class="py-3.5 px-4 text-center">Submissions</th>
+              <th class="py-3.5 px-4 text-center">Hints Used</th>
+              <th class="py-3.5 px-4 text-right">Penalty Deducted</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-table-body" class="divide-y divide-neutral-100 text-xs">
+            {% if leaderboard_data %}
+              {% for row in leaderboard_data %}
+                <tr class="leaderboard-row hover:bg-neutral-50 transition-colors {% if row.rank <= 3 %}bg-primary-50/20{% endif %}" data-team="{{ row.teamname|lower }}" data-teamid="{{ row.teamid|lower }}">
+                  
+                  <!-- Rank -->
+                  <td class="py-3.5 px-4 text-center">
+                    {% if row.rank == 1 %}
+                      <div class="flex items-center justify-center gap-1.5 font-bold text-amber-600">
+                        <span class="text-base">🥇</span>
+                        <span>1</span>
+                      </div>
+                    {% elif row.rank == 2 %}
+                      <div class="flex items-center justify-center gap-1.5 font-bold text-neutral-600">
+                        <span class="text-base">🥈</span>
+                        <span>2</span>
+                      </div>
+                    {% elif row.rank == 3 %}
+                      <div class="flex items-center justify-center gap-1.5 font-bold text-orange-600">
+                        <span class="text-base">🥉</span>
+                        <span>3</span>
+                      </div>
+                    {% else %}
+                      <span class="font-semibold text-neutral-700">#{{ row.rank }}</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Team Name & ID -->
+                  <td class="py-3.5 px-4">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                        {{ row.teamname|slice:":2"|upper }}
+                      </div>
+                      <div>
+                        <p class="font-bold text-neutral-900">{{ row.teamname }}</p>
+                        {% if row.teamid %}
+                          <p class="text-[10px] text-neutral-500 font-mono">ID: {{ row.teamid }}</p>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Score -->
+                  <td class="py-3.5 px-4 text-right">
+                    <span class="inline-flex items-center gap-1 font-bold text-sm text-neutral-900">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary-600">
+                        <circle cx="12" cy="8" r="6"></circle>
+                        <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                      </svg>
+                      {{ row.score }}
+                    </span>
+                  </td>
+
+                  <!-- Solved Cases -->
+                  <td class="py-3.5 px-4 text-center">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                      {{ row.solved_count }} solved
+                    </span>
+                  </td>
+
+                  <!-- Total Submissions -->
+                  <td class="py-3.5 px-4 text-center font-medium text-neutral-700">
+                    {{ row.submissions_count }}
+                  </td>
+
+                  <!-- Hints count -->
+                  <td class="py-3.5 px-4 text-center">
+                    {% if row.hints_count > 0 %}
+                      <span class="text-amber-700 font-semibold">{{ row.hints_count }}</span>
+                    {% else %}
+                      <span class="text-neutral-400">0</span>
+                    {% endif %}
+                  </td>
+
+                  <!-- Hints points penalty -->
+                  <td class="py-3.5 px-4 text-right">
+                    {% if row.hints_penalty > 0 %}
+                      <span class="text-red-600 font-medium">-{{ row.hints_penalty }} pts</span>
+                    {% else %}
+                      <span class="text-neutral-400">0 pts</span>
+                    {% endif %}
+                  </td>
+
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="py-8 text-center text-neutral-500">
+                  No registered teams found.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- REVIEW & VALIDATION MODAL (Light Theme) -->
+<div id="review-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-neutral-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="relative bg-white border border-neutral-200 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    
+    <!-- Modal Header -->
+    <div class="bg-gradient-to-r from-primary-50 to-neutral-50 border-b border-neutral-200 px-6 py-5 flex items-start justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1.5">
+          <span id="modal-author-badge" class="px-2 py-0.5 rounded text-[10px] font-bold"></span>
+          <span id="modal-points-badge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200"></span>
+        </div>
+        <h3 id="modal-challenge-title" class="text-lg font-bold text-neutral-900 tracking-tight"></h3>
+        <p class="text-xs text-neutral-500 mt-0.5">Submission Evaluation & Validation</p>
+      </div>
+
+      <button type="button" onclick="closeReviewModal()" class="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Body (Scrollable) -->
+    <div class="p-6 space-y-5 overflow-y-auto flex-1">
+      
+      <!-- Team Info & Time Grid -->
+      <div class="grid grid-cols-2 gap-3 bg-neutral-50 rounded-xl p-4 border border-neutral-200">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Submitting Team</p>
+          <p id="modal-team-name" class="text-sm font-bold text-neutral-900 mt-0.5"></p>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Submission Time</p>
+          <p id="modal-submission-time" class="text-xs font-medium text-neutral-700 mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- Student's Solution / Answer Text -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Student's Response / Proposed Diagnosis
+          </label>
+          <button type="button" onclick="copySolutionText()" class="text-[11px] text-primary-600 hover:text-primary-700 font-semibold">
+            Copy text
+          </button>
+        </div>
+        <div class="bg-neutral-50 rounded-xl p-4 border border-neutral-200 max-h-48 overflow-y-auto">
+          <p id="modal-solution" class="text-xs sm:text-sm text-neutral-800 whitespace-pre-wrap break-words leading-relaxed font-mono"></p>
+        </div>
+      </div>
+
+      <!-- Hints Used Section -->
+      <div>
+        <label class="text-xs font-bold uppercase tracking-wider text-neutral-600 block mb-2">
+          Hints Purchased by Team
+        </label>
+        <div id="modal-hints-list" class="space-y-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Read-Only Notice Box (Shown when user cannot validate this case) -->
+      <div id="modal-readonly-banner" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-amber-900">Read-Only Mode</p>
+            <p class="text-amber-800 mt-0.5" id="modal-readonly-explanation">
+              This clinical case was created by another administrator. Only the author (or Supreme Admin) has permission to validate or modify the status of this response.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer with Validation Controls -->
+    <div id="modal-validation-footer" class="bg-neutral-50 border-t border-neutral-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="text-xs text-neutral-600 flex items-center gap-2">
+        <span>Current status:</span>
+        <span id="modal-current-status-tag" class="font-bold"></span>
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <!-- Mark Correct -->
+        <button 
+          type="button" 
+          id="btn-mark-correct" 
+          onclick="submitValidation(true, false)" 
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-green-600 hover:bg-green-700 text-white shadow-sm transition-all active:scale-95"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+          </svg>
+          <span>Mark Correct</span>
+        </button>
+
+        <!-- Mark False -->
+        <button 
+          type="button" 
+          id="btn-mark-false" 
+          onclick="submitValidation(false, true)" 
+          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-sm transition-all active:scale-95"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+          </svg>
+          <span>Mark False</span>
+        </button>
+
+        <!-- Clear Status / Pending -->
+        <button 
+          type="button" 
+          id="btn-clear-status" 
+          onclick="submitValidation(false, false)" 
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-neutral-200 hover:bg-neutral-300 text-neutral-700 transition-all active:scale-95"
+          title="Reset to Pending"
+        >
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+
   </div>
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
-                      getCookie('csrftoken');
-    
-    const modal = document.getElementById('submission-modal');
-    const closeModalBtn = document.getElementById('close-modal-btn');
-    const openModalBtns = document.querySelectorAll('.open-modal-btn');
-    let currentSubmissionId = null;
+  let activeCaseScope = 'my'; // 'my', 'other', 'all'
+  let currentSubmissionId = null;
 
-    // Open Modal
-    openModalBtns.forEach(btn => {
-      btn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        const submissionId = this.dataset.submissionId;
-        openModal(submissionId);
-      });
-    });
+  function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+           getCookie('csrftoken') || '';
+  }
 
-    // Close Modal
-    closeModalBtn.addEventListener('click', closeModal);
-    modal.addEventListener('click', function(e) {
-      if (e.target === modal) {
-        closeModal();
-      }
-    });
-
-    // Keyboard close
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-        closeModal();
-      }
-    });
-
-    function openModal(submissionId) {
-      const card = document.querySelector(`.submission-card[data-submission-id="${submissionId}"]`);
-      if (!card) return;
-
-      currentSubmissionId = submissionId;
-
-      // Fill in modal data
-      document.getElementById('modal-team-name').textContent = card.dataset.teamName;
-      document.getElementById('modal-submission-time').textContent = card.dataset.submissionTime;
-      document.getElementById('modal-solution').textContent = card.dataset.solution;
-
-      // Show challenge title + points in modal subtitle
-      const points = card.dataset.challengePoints;
-      document.getElementById('modal-challenge-title').textContent =
-        'Challenge: ' + card.dataset.challengeTitle + (points ? '  ·  ' + points + ' pts' : '');
-
-      // Fill hints
-      const hintsContainer = document.getElementById('modal-hints-container');
-      hintsContainer.innerHTML = '';
-      
-      const hintsDiv = document.querySelector(`.submission-hints[data-submission-id="${submissionId}"]`);
-      const hintItems = hintsDiv?.querySelectorAll('.hint-item') || [];
-
-      if (hintItems.length === 0) {
-        hintsContainer.innerHTML = '<p class="text-sm text-neutral-600">No hints used</p>';
-      } else {
-        hintItems.forEach(hint => {
-          const hintHTML = `
-            <div class="bg-neutral-50 rounded-lg p-3 border border-neutral-200">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <p class="text-sm font-semibold text-neutral-900">${hint.dataset.hintTitle}</p>
-                  <p class="text-xs text-neutral-600 mt-1">Hint #${hint.dataset.hintNumber}</p>
-                </div>
-                <span class="inline-flex items-center gap-1 text-xs font-medium bg-primary-100 text-primary-700 px-2 py-1 rounded">
-                  ${hint.dataset.hintValue} pts
-                </span>
-              </div>
-            </div>
-          `;
-          hintsContainer.insertAdjacentHTML('beforeend', hintHTML);
-        });
-      }
-
-      modal.classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeModal() {
-      modal.classList.add('hidden');
-      document.body.style.overflow = '';
-      currentSubmissionId = null;
-    }
-
-    // Mark Correct
-    document.getElementById('modal-mark-correct-btn').addEventListener('click', function() {
-      if (currentSubmissionId) {
-        updateSubmissionStatus(currentSubmissionId, true, false);
-      }
-    });
-
-    // Mark False
-    document.getElementById('modal-mark-false-btn').addEventListener('click', function() {
-      if (currentSubmissionId) {
-        updateSubmissionStatus(currentSubmissionId, false, true);
-      }
-    });
-
-    // Clear Status
-    document.getElementById('modal-clear-status-btn').addEventListener('click', function() {
-      if (currentSubmissionId) {
-        updateSubmissionStatus(currentSubmissionId, false, false);
-      }
-    });
-
-    function updateSubmissionStatus(submissionId, isCorrect, isFalse) {
-      const formData = new FormData();
-      formData.append('is_correct', isCorrect.toString());
-      formData.append('is_false', isFalse.toString());
-
-      fetch(`/admin-access/submission/${submissionId}/update/`, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'X-CSRFToken': csrftoken,
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
         }
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          // Update the card UI
-          const card = document.querySelector(`.submission-card[data-submission-id="${submissionId}"]`);
-          if (card) {
-            updateCardStatus(card, data);
-          }
-          showSuccessMessage('Submission status updated successfully');
-          closeModal();
+      }
+    }
+    return cookieValue;
+  }
+
+  // Switch between Cases Review and Leaderboard Main Tabs
+  function switchDashboardTab(tabName) {
+    const casesSection = document.getElementById('section-cases');
+    const leaderboardSection = document.getElementById('section-leaderboard');
+    const navBtnCases = document.getElementById('nav-btn-cases');
+    const navBtnLeaderboard = document.getElementById('nav-btn-leaderboard');
+    const topbarLabel = document.getElementById('topbar-current-tab-label');
+
+    const activeClass = "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-primary-700 bg-primary-50 border border-primary-200/80 group";
+    const inactiveClass = "w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 group";
+
+    if (tabName === 'cases') {
+      casesSection.classList.remove('hidden');
+      leaderboardSection.classList.add('hidden');
+      
+      navBtnCases.className = activeClass;
+      navBtnLeaderboard.className = inactiveClass;
+      if (topbarLabel) topbarLabel.textContent = "Cases & Reviews";
+    } else {
+      casesSection.classList.add('hidden');
+      leaderboardSection.classList.remove('hidden');
+
+      navBtnLeaderboard.className = activeClass;
+      navBtnCases.className = inactiveClass;
+      if (topbarLabel) topbarLabel.textContent = "Admin Leaderboard";
+    }
+
+    // Close mobile sidebar if open
+    const sidebar = document.getElementById('admin-sidebar');
+    const backdrop = document.getElementById('mobile-sidebar-backdrop');
+    if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+      sidebar.classList.add('-translate-x-full');
+      backdrop?.classList.add('hidden');
+    }
+  }
+
+  // Switch between "My Cases", "Other Cases", and "All Cases"
+  function switchCaseFilter(scope) {
+    activeCaseScope = scope;
+
+    const btnMy = document.getElementById('case-filter-btn-my');
+    const btnOther = document.getElementById('case-filter-btn-other');
+    const btnAll = document.getElementById('case-filter-btn-all');
+
+    const inactiveClass = "case-scope-pill px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 bg-neutral-100 text-neutral-700 hover:text-neutral-900 hover:bg-neutral-200/80 border border-neutral-200";
+    btnMy.className = inactiveClass;
+    btnOther.className = inactiveClass;
+    btnAll.className = inactiveClass;
+
+    if (scope === 'my') {
+      btnMy.className = "case-scope-pill px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm";
+    } else if (scope === 'other') {
+      btnOther.className = "case-scope-pill px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-neutral-200 text-neutral-900 border border-neutral-300 shadow-sm";
+    } else {
+      btnAll.className = "case-scope-pill px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-primary-50 text-primary-800 border border-primary-200 shadow-sm";
+    }
+
+    filterCasesAndSubmissions();
+  }
+
+  // Master Filter: handles Scope (my/other/all), Search query, Status (pending/correct/false), Author
+  function filterCasesAndSubmissions() {
+    const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+    const statusFilter = document.getElementById('status-filter').value;
+    const authorFilter = document.getElementById('author-filter').value;
+    const notice = document.getElementById('filter-notice');
+    const noticeText = document.getElementById('filter-notice-text');
+
+    let visibleChallengesCount = 0;
+    let visibleSubmissionsCount = 0;
+
+    const challengeBlocks = document.querySelectorAll('.challenge-block');
+
+    challengeBlocks.forEach(block => {
+      const isMyCase = block.dataset.isMyCase === 'true';
+      const author = block.dataset.author;
+      const title = block.dataset.title;
+
+      // 1. Check Scope Filter
+      let matchesScope = true;
+      if (activeCaseScope === 'my' && !isMyCase) matchesScope = false;
+      if (activeCaseScope === 'other' && isMyCase) matchesScope = false;
+
+      // 2. Check Author Dropdown
+      let matchesAuthor = true;
+      if (authorFilter !== 'all' && author !== authorFilter) matchesAuthor = false;
+
+      if (!matchesScope || !matchesAuthor) {
+        block.classList.add('hidden');
+        return;
+      }
+
+      // 3. Filter inside submissions
+      const submissions = block.querySelectorAll('.submission-card');
+      let matchingSubmissionsInCase = 0;
+
+      submissions.forEach(sub => {
+        const teamName = sub.dataset.teamName.toLowerCase();
+        const teamId = (sub.dataset.teamId || '').toLowerCase();
+        const solution = sub.dataset.solution.toLowerCase();
+        const status = sub.dataset.status;
+
+        // Status match
+        let matchesStatus = true;
+        if (statusFilter !== 'all' && status !== statusFilter) {
+          matchesStatus = false;
+        }
+
+        // Search text match
+        let matchesSearch = true;
+        if (searchQuery) {
+          matchesSearch = teamName.includes(searchQuery) || 
+                          teamId.includes(searchQuery) || 
+                          solution.includes(searchQuery) ||
+                          title.includes(searchQuery);
+        }
+
+        if (matchesStatus && matchesSearch) {
+          sub.classList.remove('hidden');
+          matchingSubmissionsInCase++;
+          visibleSubmissionsCount++;
         } else {
-          showErrorMessage(data.error || 'Failed to update submission');
+          sub.classList.add('hidden');
         }
-      })
-      .catch(error => {
-        console.error('Error:', error);
-        showErrorMessage('An error occurred while updating the submission');
+      });
+
+      // Challenge should be visible if:
+      // 1. It has matching submissions, OR
+      // 2. Status filter is 'all' AND (no search query OR title matches search query)
+      const titleMatches = !searchQuery || title.includes(searchQuery);
+      const showCase = (matchingSubmissionsInCase > 0) || (statusFilter === 'all' && titleMatches);
+
+      if (showCase) {
+        block.classList.remove('hidden');
+        visibleChallengesCount++;
+      } else {
+        block.classList.add('hidden');
+      }
+    });
+
+    // Notice banner update
+    const isFiltered = searchQuery || statusFilter !== 'all' || authorFilter !== 'all' || activeCaseScope !== 'my';
+    if (isFiltered) {
+      notice.classList.remove('hidden');
+      notice.classList.add('flex');
+      noticeText.textContent = `Showing ${visibleChallengesCount} case(s) with ${visibleSubmissionsCount} submission(s) matching criteria.`;
+    } else {
+      notice.classList.add('hidden');
+      notice.classList.remove('flex');
+    }
+  }
+
+  function resetFilters() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('status-filter').value = 'all';
+    document.getElementById('author-filter').value = 'all';
+    switchCaseFilter('my');
+  }
+
+  // Leaderboard Real-time search
+  function filterLeaderboardTable() {
+    const q = document.getElementById('leaderboard-search').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.leaderboard-row');
+
+    rows.forEach(row => {
+      const team = row.dataset.team || '';
+      const teamId = row.dataset.teamid || '';
+      if (!q || team.includes(q) || teamId.includes(q)) {
+        row.classList.remove('hidden');
+      } else {
+        row.classList.add('hidden');
+      }
+    });
+  }
+
+  // Open Review & Validation Modal
+  function openReviewModal(submissionId) {
+    const card = document.querySelector(`.submission-card[data-submission-id="${submissionId}"]`);
+    if (!card) return;
+
+    currentSubmissionId = submissionId;
+
+    const challengeTitle = card.dataset.challengeTitle;
+    const challengePoints = card.dataset.challengePoints;
+    const authorName = card.dataset.challengeAuthor;
+    const teamName = card.dataset.teamName;
+    const teamId = card.dataset.teamId ? `(${card.dataset.teamId})` : '';
+    const submissionTime = card.dataset.submissionTime;
+    const solution = card.dataset.solution;
+    const isCorrect = card.dataset.isCorrect === 'true';
+    const isFalse = card.dataset.isFalse === 'true';
+    const canValidate = card.dataset.canValidate === 'true';
+
+    // Populate modal fields
+    document.getElementById('modal-challenge-title').textContent = challengeTitle;
+    document.getElementById('modal-points-badge').textContent = `★ ${challengePoints} pts`;
+    document.getElementById('modal-team-name').textContent = `${teamName} ${teamId}`;
+    document.getElementById('modal-submission-time').textContent = submissionTime;
+    document.getElementById('modal-solution').textContent = solution || '(No text submitted)';
+
+    // Author badge in modal
+    const authorBadge = document.getElementById('modal-author-badge');
+    if (canValidate) {
+      authorBadge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      authorBadge.textContent = `Author: ${authorName} · Can Validate`;
+    } else {
+      authorBadge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-700 border border-neutral-200';
+      authorBadge.textContent = `Author: ${authorName} · Read-Only`;
+    }
+
+    // Current status tag
+    const statusTag = document.getElementById('modal-current-status-tag');
+    if (isCorrect) {
+      statusTag.className = 'text-green-600 font-bold';
+      statusTag.textContent = '✓ Correct (Awarded Points)';
+    } else if (isFalse) {
+      statusTag.className = 'text-red-600 font-bold';
+      statusTag.textContent = '✗ False (No Points)';
+    } else {
+      statusTag.className = 'text-amber-600 font-bold';
+      statusTag.textContent = '⏳ Pending Review';
+    }
+
+    // Populate hints
+    const hintsList = document.getElementById('modal-hints-list');
+    hintsList.innerHTML = '';
+    const store = card.querySelector('.submission-hints-store');
+    const hintItems = store?.querySelectorAll('.hint-store-item') || [];
+
+    if (hintItems.length === 0) {
+      hintsList.innerHTML = '<p class="text-xs text-neutral-500 italic">No hints unlocked for this challenge.</p>';
+    } else {
+      hintItems.forEach(hint => {
+        const item = document.createElement('div');
+        item.className = 'bg-neutral-50 rounded-lg p-3 border border-neutral-200 flex items-center justify-between text-xs';
+        item.innerHTML = `
+          <div>
+            <p class="font-bold text-neutral-900">Hint #${hint.dataset.number}: ${hint.dataset.title}</p>
+            <p class="text-[10px] text-neutral-500 mt-0.5">Unlocked at ${hint.dataset.usedAt}</p>
+          </div>
+          <span class="px-2 py-0.5 rounded font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200">
+            -${hint.dataset.value} pts
+          </span>
+        `;
+        hintsList.appendChild(item);
       });
     }
 
-    function updateCardStatus(card, data) {
-      const isCorrect = data.is_correct;
-      const isFalse = data.is_false;
+    // Show/hide validation controls based on canValidate permission
+    const footer = document.getElementById('modal-validation-footer');
+    const readonlyBanner = document.getElementById('modal-readonly-banner');
+    const readonlyExpl = document.getElementById('modal-readonly-explanation');
 
-      // Update data attributes
-      card.dataset.isCorrect = isCorrect;
-      card.dataset.isFalse = isFalse;
+    if (canValidate) {
+      footer.classList.remove('hidden');
+      readonlyBanner.classList.add('hidden');
+    } else {
+      footer.classList.add('hidden');
+      readonlyBanner.classList.remove('hidden');
+      readonlyExpl.innerHTML = `This clinical case was authored by <strong>${authorName}</strong>. You have read-only access to view this response. Only <strong>${authorName}</strong> or the Supreme Admin can validate it.`;
+    }
 
-      // Find and update status badge
-      const statusDiv = card.querySelector('div:last-child > div:first-child');
-      
-      let statusHTML = '';
-      if (isCorrect) {
-        statusHTML = `
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            Correct
-          </span>
-        `;
-      } else if (isFalse) {
-        statusHTML = `
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="15" y1="9" x2="9" y2="15"></line>
-              <line x1="9" y1="9" x2="15" y2="15"></line>
-            </svg>
-            False
-          </span>
-        `;
+    // Display modal
+    const modal = document.getElementById('review-modal');
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeReviewModal() {
+    const modal = document.getElementById('review-modal');
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+    currentSubmissionId = null;
+  }
+
+  // Copy solution to clipboard
+  function copySolutionText() {
+    const text = document.getElementById('modal-solution').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Solution copied to clipboard!', 'info');
+    }).catch(() => {
+      showToast('Failed to copy text', 'error');
+    });
+  }
+
+  // Submit Validation AJAX
+  function submitValidation(isCorrect, isFalse) {
+    if (!currentSubmissionId) return;
+
+    const formData = new FormData();
+    formData.append('is_correct', isCorrect.toString());
+    formData.append('is_false', isFalse.toString());
+
+    fetch(`/admin-access/submission/${currentSubmissionId}/update/`, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-CSRFToken': getCsrfToken(),
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        updateCardUi(currentSubmissionId, data);
+        showToast(`Submission from "${data.team_name}" marked as ${data.status.toUpperCase()}!`, 'success');
+        closeReviewModal();
       } else {
-        statusHTML = `
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            Pending
-          </span>
-        `;
+        showToast(data.error || 'Failed to update submission status', 'error');
       }
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('Network error while updating submission', 'error');
+    });
+  }
 
-      statusDiv.innerHTML = statusHTML;
+  // Update DOM card after validation
+  function updateCardUi(submissionId, data) {
+    const card = document.querySelector(`.submission-card[data-submission-id="${submissionId}"]`);
+    if (!card) return;
+
+    card.dataset.isCorrect = data.is_correct ? 'true' : 'false';
+    card.dataset.isFalse = data.is_false ? 'true' : 'false';
+    card.dataset.status = data.status;
+
+    const badgeContainer = card.querySelector('.status-badge-container');
+    if (data.is_correct) {
+      badgeContainer.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+          </svg>
+          Correct
+        </span>
+      `;
+    } else if (data.is_false) {
+      badgeContainer.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+          </svg>
+          False
+        </span>
+      `;
+    } else {
+      badgeContainer.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Pending Review
+        </span>
+      `;
     }
+  }
 
-    function showSuccessMessage(message) {
-      console.log('Success:', message);
-      // Toast message will be shown by Django messages framework
-    }
-
-    function showErrorMessage(message) {
-      console.error('Error:', message);
-      alert(message);
-    }
-
-    function getCookie(name) {
-      let cookieValue = null;
-      if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-          const cookie = cookies[i].trim();
-          if (cookie.substring(0, name.length + 1) === (name + '=')) {
-            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-            break;
-          }
-        }
+  // Keyboard shortcut for modal
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('review-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        closeReviewModal();
       }
-      return cookieValue;
+    }
+  });
+
+  // Modal backdrop click
+  document.getElementById('review-modal')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+      closeReviewModal();
+    }
+  });
+
+  // Initial setup on load
+  document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('tab') === 'leaderboard') {
+      switchDashboardTab('leaderboard');
+    } else {
+      switchCaseFilter('my');
     }
   });
 </script>

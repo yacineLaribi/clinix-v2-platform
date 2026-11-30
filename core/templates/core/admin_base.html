@@ -1,0 +1,409 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-neutral-50 text-neutral-900">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CLINIX - Tableau de bord Administrateur{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            },
+            neutral: {
+              50: '#fafafa',
+              100: '#f5f5f5',
+              200: '#e5e5e5',
+              300: '#d4d4d4',
+              400: '#a3a3a3',
+              500: '#737373',
+              600: '#525252',
+              700: '#404040',
+              800: '#262626',
+              900: '#171717',
+            }
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @keyframes slideOutRight {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+    
+    .toast-enter {
+      animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    
+    .toast-exit {
+      animation: slideOutRight 0.3s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="min-h-full bg-neutral-50 text-neutral-900 antialiased selection:bg-primary-500 selection:text-white">
+
+  <!-- Voile latéral mobile -->
+  <div id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar()" class="hidden fixed inset-0 z-40 bg-neutral-900/40 backdrop-blur-sm lg:hidden transition-opacity"></div>
+
+  <!-- BARRE LATÉRALE FIXE -->
+  <aside id="admin-sidebar" class="fixed top-0 bottom-0 left-0 z-50 w-64 bg-white border-r border-neutral-200 flex flex-col justify-between -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+    
+    <!-- Partie supérieure de la barre latérale -->
+    <div class="flex flex-col flex-1 min-h-0">
+      
+      <!-- Logo & Marque -->
+      <div class="h-20 flex items-center justify-center px-6 border-b border-neutral-100">
+        <a href="{% url 'core:admin_dashboard' %}" class="flex items-center gap-3 group">
+          <img src="{% static 'logo.png' %}" alt="CLINIX" class="h-36 w-auto object-contain">
+          <div>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-primary-100 text-primary-700">
+              Admin
+            </span>
+          </div>
+        </a>
+
+        <!-- Bouton fermer sur mobile -->
+        <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-neutral-400 hover:text-neutral-600 p-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Liens de navigation -->
+      <div class="px-4 py-6 space-y-1.5 flex-1 overflow-y-auto">
+        <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+          Gestion
+        </p>
+
+        <!-- Lien / Bouton Cas & Évaluations -->
+        {% if active_page == 'add_case' or active_page == 'manage_cases' %}
+          <a 
+            href="{% url 'core:admin_dashboard' %}" 
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 group"
+          >
+            <div class="flex items-center gap-3">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-neutral-400 group-hover:text-primary-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              <span>Cas & Évaluations</span>
+            </div>
+          </a>
+        {% else %}
+          <button 
+            type="button" 
+            id="nav-btn-cases" 
+            onclick="switchDashboardTab('cases')" 
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-primary-700 bg-primary-50 border border-primary-200/80 group"
+          >
+            <div class="flex items-center gap-3">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              <span>Cas & Évaluations</span>
+            </div>
+            {% if pending_validations_all > 0 %}
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                {{ pending_validations_all }}
+              </span>
+            {% endif %}
+          </button>
+        {% endif %}
+
+        <!-- Gérer / Modifier les cas -->
+        <a 
+          href="{% url 'core:manage_challenges' %}" 
+          id="nav-btn-manage-cases"
+          class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all {% if active_page == 'manage_cases' %}font-semibold text-primary-700 bg-primary-50 border border-primary-200/80{% else %}font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100{% endif %} group"
+        >
+          <div class="flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 {% if active_page == 'manage_cases' %}text-primary-600{% else %}text-neutral-400 group-hover:text-primary-600{% endif %} transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <span>Gérer les cas</span>
+          </div>
+          <span class="text-xs text-neutral-400 font-semibold group-hover:text-neutral-600">
+            Édition
+          </span>
+        </a>
+
+        <!-- Ajouter un cas clinique -->
+        <a 
+          href="{% url 'core:add_challenge' %}" 
+          id="nav-btn-add-case"
+          class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all {% if active_page == 'add_case' %}font-semibold text-primary-700 bg-primary-50 border border-primary-200/80{% else %}font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100{% endif %} group"
+        >
+          <div class="flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 {% if active_page == 'add_case' %}text-primary-600{% else %}text-neutral-400 group-hover:text-primary-600{% endif %} transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Ajouter un cas clinique</span>
+          </div>
+        </a>
+
+        <!-- Lien / Bouton Classement -->
+        {% if active_page == 'add_case' or active_page == 'manage_cases' %}
+          <a 
+            href="{% url 'core:admin_dashboard' %}?tab=leaderboard" 
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 group"
+          >
+            <div class="flex items-center gap-3">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-neutral-400 group-hover:text-primary-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>Classement</span>
+            </div>
+          </a>
+        {% else %}
+          <button 
+            type="button" 
+            id="nav-btn-leaderboard" 
+            onclick="switchDashboardTab('leaderboard')" 
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 group"
+          >
+            <div class="flex items-center gap-3">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-neutral-400 group-hover:text-primary-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>Classement</span>
+            </div>
+          </button>
+        {% endif %}
+
+        <div class="pt-6">
+          <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            Navigation Plateforme
+          </p>
+
+          <!-- Lien vers la vue participant CTF -->
+          <a 
+            href="{% url 'core:challenges' %}" 
+            target="_blank"
+            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors group"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-neutral-400 group-hover:text-primary-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            <span>Vue Participant CTF</span>
+          </a>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bas de barre latérale: Profil Admin & Déconnexion -->
+    <div class="p-4 border-t border-neutral-200 bg-neutral-50/50">
+      <div class="flex items-center justify-between gap-3 p-2 rounded-xl bg-white border border-neutral-200">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg {% if is_supreme_admin %}bg-amber-100 text-amber-800 border border-amber-200{% else %}bg-primary-100 text-primary-700 border border-primary-200{% endif %} flex items-center justify-center font-bold text-xs flex-shrink-0">
+            {{ request.user.username|slice:":2"|upper }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-neutral-900 truncate">{{ request.user.username }}</p>
+            <div class="flex items-center gap-1">
+              {% if is_supreme_admin %}
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span class="text-[10px] font-semibold text-amber-700">Admin Suprême</span>
+              {% else %}
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span class="text-[10px] font-semibold text-emerald-700">Auteur du cas</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Bouton Déconnexion -->
+        <a 
+          href="{% url 'core:logout' %}" 
+          title="Déconnexion" 
+          class="p-2 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </a>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ZONE PRINCIPALE -->
+  <div class="lg:pl-64 flex flex-col min-h-screen">
+
+    <!-- Barre supérieure pour bascule mobile & fil d'Ariane -->
+    <header class="sticky top-0 z-30 h-16 bg-white/80 backdrop-blur-sm border-b border-neutral-200 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-4">
+        <!-- Bouton hamburger mobile -->
+        <button 
+          type="button" 
+          onclick="toggleMobileSidebar()" 
+          class="lg:hidden p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 focus:outline-none"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold text-neutral-900">Console Admin</span>
+          <span class="text-neutral-300">/</span>
+          <span id="topbar-current-tab-label" class="text-sm text-neutral-500 font-medium">{% block breadcrumb %}Cas & Évaluations{% endblock %}</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a 
+          href="{% url 'core:challenges' %}" 
+          target="_blank" 
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 transition-colors"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+          Vue Participant
+        </a>
+      </div>
+    </header>
+
+    <!-- Conteneur de contenu de page -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+      {% block admin_content %}{% endblock %}
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="border-t border-neutral-200 bg-white py-4 px-6 text-xs text-neutral-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>CLINIX Medical CTF · Système d'Administration en Direct</span>
+      </div>
+      <div>
+        <span>Connecté en tant que <strong>{{ request.user.username }}</strong> ({% if is_supreme_admin %}Administrateur Suprême{% else %}Auteur du cas{% endif %})</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Conteneur des notifications toast -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-3 max-w-md w-full pointer-events-none">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="toast-enter pointer-events-auto bg-white rounded-xl border-l-4 shadow-lg p-4 flex items-start gap-3 text-neutral-800
+          {% if message.tags == 'success' %}border-emerald-500{% elif message.tags == 'error' %}border-red-500{% elif message.tags == 'warning' %}border-amber-500{% else %}border-primary-500{% endif %}">
+          <div class="flex-shrink-0 mt-0.5">
+            {% if message.tags == 'success' %}
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            {% elif message.tags == 'error' %}
+              <div class="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+            {% else %}
+              <div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-600 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+            {% endif %}
+          </div>
+          <div class="flex-1 text-xs">
+            <p class="font-semibold text-neutral-900">{{ message }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <script>
+    // Bascule de barre latérale mobile
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('admin-sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // Gestionnaire de toast
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-enter pointer-events-auto bg-white rounded-xl border-l-4 shadow-xl p-4 flex items-start gap-3 text-neutral-800 transition-all';
+      
+      let iconHTML = '';
+      if (type === 'success') {
+        toast.classList.add('border-emerald-500');
+        iconHTML = `<div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+        </div>`;
+      } else if (type === 'error') {
+        toast.classList.add('border-red-500');
+        iconHTML = `<div class="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </div>`;
+      } else {
+        toast.classList.add('border-primary-500');
+        iconHTML = `<div class="w-8 h-8 rounded-lg bg-primary-100 text-primary-600 flex items-center justify-center flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        </div>`;
+      }
+
+      toast.innerHTML = `
+        ${iconHTML}
+        <div class="flex-1 text-xs">
+          <p class="font-semibold text-neutral-900">${message}</p>
+        </div>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -17,6 +17,10 @@ urlpatterns = [
     path('api/leaderboard/', views.api_leaderboard, name='api_leaderboard'),
     # Admin Dashboard Routes
     path('admin-access/dashboard/', views.admin_dashboard, name='admin_dashboard'),
+    path('admin-access/cases/', views.manage_challenges, name='manage_challenges'),
+    path('admin-access/cases/add/', views.add_challenge, name='add_challenge'),
+    path('admin-access/cases/<int:pk>/edit/', views.edit_challenge, name='edit_challenge'),
+    path('admin-access/cases/<int:pk>/delete/', views.delete_challenge, name='delete_challenge'),
     path('admin-access/submission/<int:submission_id>/update/', views.update_submission_status, name='update_submission_status'),
 ]
 if settings.DEBUG:
