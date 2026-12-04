@@ -54,7 +54,13 @@ from django.db.models import Sum
 def challenge_details(request , pk):
     challenge = Challenge.objects.get(pk=pk)  # Assuming you have a Challenge model
     is_submitted = False
-    hints = challenge.hint_set.all()  
+    hints = list(challenge.hint_set.all().order_by('hint_number', 'id'))
+    unlocked_hint_ids = set(
+        UserHint.objects.filter(user=request.user, hint__challenge=challenge).values_list('hint_id', flat=True)
+    )
+    for h in hints:
+        h.is_unlocked = h.id in unlocked_hint_ids
+        h.abs_value = abs(h.value)
 
     if request.method == 'POST':
         diagnosis = request.POST.get('diagnosis')
@@ -100,18 +106,28 @@ def use_hint(request, hint_id):
     # Already used
     already_used = UserHint.objects.filter(user=user, hint=hint).exists()
     if already_used:
-        return JsonResponse({'hint_html': render_to_string('partials/hint_content.html', {'hint': hint}), 'charged': False})
+        return JsonResponse({
+            'hint_html': render_to_string('partials/hint_content.html', {'hint': hint}),
+            'charged': False,
+            'hint_value': hint.value,
+            'new_score': user.score,
+        })
 
-    # Not enough points
-    if user.score < hint.value:
+    # Not enough points (only applies when hint deducts points, i.e., hint.value > 0)
+    if hint.value > 0 and user.score < hint.value:
         return JsonResponse({'error': 'Not enough points'}, status=403)
 
-    # Deduct points and save usage
+    # Deduct points (if hint.value > 0) or add points (if hint.value < 0) and save usage
     user.score -= hint.value
     user.save()
     UserHint.objects.create(user=user, hint=hint)
 
-    return JsonResponse({'hint_html': render_to_string('partials/hint_content.html', {'hint': hint}), 'charged': True})
+    return JsonResponse({
+        'hint_html': render_to_string('partials/hint_content.html', {'hint': hint}),
+        'charged': True,
+        'hint_value': hint.value,
+        'new_score': user.score,
+    })
 
 @login_required
 def leaderboard(request):
@@ -458,7 +474,7 @@ def add_challenge(request):
                             title=h_title or f"Hint {hints_created + 1}",
                             hint_text=h_text or "",
                             hint_number=int(h_num) if h_num.isdigit() else (hints_created + 1),
-                            value=int(h_value) if h_value.isdigit() else 10,
+                            value=int(h_value) if h_value.lstrip("-").isdigit() else 10,
                             image=h_image
                         )
                         hints_created += 1
@@ -572,7 +588,7 @@ def edit_challenge(request, pk):
                             hint_obj.title = h_title or hint_obj.title
                             hint_obj.hint_text = h_text
                             hint_obj.hint_number = int(h_num) if h_num.isdigit() else hint_obj.hint_number
-                            hint_obj.value = int(h_value) if h_value.isdigit() else hint_obj.value
+                            hint_obj.value = int(h_value) if h_value.lstrip("-").isdigit() else hint_obj.value
                             if h_image:
                                 hint_obj.image = h_image
                             hint_obj.save()
@@ -583,7 +599,7 @@ def edit_challenge(request, pk):
                                 title=h_title or "Hint",
                                 hint_text=h_text or "",
                                 hint_number=int(h_num) if h_num.isdigit() else 1,
-                                value=int(h_value) if h_value.isdigit() else 10,
+                                value=int(h_value) if h_value.lstrip("-").isdigit() else 10,
                                 image=h_image
                             )
                             

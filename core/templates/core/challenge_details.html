@@ -92,19 +92,53 @@
         {% if hints %}
           <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {% for hint in hints %}
-              <div class="bg-neutral-50 rounded-xl border-2 border-dashed border-neutral-300 p-6 hover:border-primary-300 hover:bg-primary-50/30 transition-all">
-                <div class="mb-4">
-                  <h3 class="text-lg font-bold text-neutral-900 mb-1">{{ hint.title }}</h3>
-                  <p class="text-sm text-neutral-600">Coût : {{ hint.value }} points</p>
+              <div 
+                class="hint-card rounded-xl border-2 p-6 transition-all {% if hint.is_unlocked %}bg-white border-emerald-200 shadow-sm{% else %}bg-neutral-50 border-dashed border-neutral-300 hover:border-primary-300 hover:bg-primary-50/30{% endif %}"
+                data-hint-id="{{ hint.id }}"
+              >
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  <h3 class="text-lg font-bold text-neutral-900">{{ hint.title }}</h3>
+                  <span class="hint-status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold flex-shrink-0 {% if hint.is_unlocked %}bg-emerald-100 text-emerald-800 border border-emerald-200{% else %}bg-neutral-200 text-neutral-700{% endif %}">
+                    {% if hint.is_unlocked %}
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                      </svg>
+                      Débloqué
+                    {% else %}
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      </svg>
+                      Verrouillé
+                    {% endif %}
+                  </span>
                 </div>
+
+                <div class="mb-4">
+                  <p class="hint-cost-text text-sm">
+                    {% if hint.is_unlocked %}
+                      {% if hint.value > 0 %}
+                        <span class="font-semibold text-red-600">-{{ hint.value }} pts dépensés</span>
+                      {% elif hint.value < 0 %}
+                        <span class="font-semibold text-emerald-600">+{{ hint.abs_value }} pts gagnés</span>
+                      {% else %}
+                        <span class="font-semibold text-neutral-600">Gratuit (0 pt)</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="text-neutral-500 italic">Coût masqué · Débloquez pour révéler</span>
+                    {% endif %}
+                  </p>
+                </div>
+
                 <button 
-                  class="w-full inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-all h-10 px-4 bg-neutral-900 text-white hover:bg-neutral-800 active:scale-95"
-                  onclick="showHint('{{ hint.id }}', '{{ hint.title }}')">
+                  class="hint-action-btn w-full inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-all h-10 px-4 active:scale-95 {% if hint.is_unlocked %}bg-emerald-600 text-white hover:bg-emerald-700{% else %}bg-neutral-900 text-white hover:bg-neutral-800{% endif %}"
+                  onclick="showHint('{{ hint.id }}', '{{ hint.title|escapejs }}')">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2">
                     <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
                   </svg>
-                  Voir {{ hint.title }}
+                  <span class="hint-btn-label">{% if hint.is_unlocked %}Consulter{% else %}Débloquer{% endif %} {{ hint.title }}</span>
                 </button>
               </div>
             {% endfor %}
@@ -269,11 +303,53 @@
 
         const hintContent = data.hint_html;
         usedHints[hintId] = hintContent;
+        markHintCardUnlocked(hintId, hintTitle, data.hint_value);
         displayHintModal(hintTitle, hintContent);
       })
       .catch(err => {
         alert(err.message);
       });
+  }
+
+  function markHintCardUnlocked(hintId, hintTitle, hintValue) {
+    const card = document.querySelector(`.hint-card[data-hint-id="${hintId}"]`);
+    if (!card) return;
+
+    card.classList.remove('bg-neutral-50', 'border-dashed', 'border-neutral-300', 'hover:border-primary-300', 'hover:bg-primary-50/30');
+    card.classList.add('bg-white', 'border-emerald-200', 'shadow-sm');
+
+    const badge = card.querySelector('.hint-status-badge');
+    if (badge) {
+      badge.className = 'hint-status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold flex-shrink-0 bg-emerald-100 text-emerald-800 border border-emerald-200';
+      badge.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+        </svg>
+        Débloqué
+      `;
+    }
+
+    const costEl = card.querySelector('.hint-cost-text');
+    if (costEl && typeof hintValue === 'number') {
+      if (hintValue > 0) {
+        costEl.innerHTML = `<span class="font-semibold text-red-600">-${hintValue} pts dépensés</span>`;
+      } else if (hintValue < 0) {
+        costEl.innerHTML = `<span class="font-semibold text-emerald-600">+${Math.abs(hintValue)} pts gagnés</span>`;
+      } else {
+        costEl.innerHTML = `<span class="font-semibold text-neutral-600">Gratuit (0 pt)</span>`;
+      }
+    }
+
+    const btn = card.querySelector('.hint-action-btn');
+    if (btn) {
+      btn.classList.remove('bg-neutral-900', 'hover:bg-neutral-800');
+      btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+    }
+    const label = card.querySelector('.hint-btn-label');
+    if (label) {
+      label.textContent = `Consulter ${hintTitle}`;
+    }
   }
 
   function displayHintModal(hintTitle, content) {
